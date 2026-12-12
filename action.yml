@@ -1,0 +1,65 @@
+name: 'YouTube Transcript Fetcher'
+description: 'Save YouTube transcripts and subtitles (text, JSON, SRT) as files in your workflow. Runs the hosted Apify Actor.'
+author: 'Finn'
+branding:
+  icon: 'file-text'
+  color: 'orange'
+
+inputs:
+  apify-token:
+    description: 'Your Apify API token. Store it as a repository secret, never in the workflow file.'
+    required: true
+  urls:
+    description: 'YouTube links to fetch (video, Shorts, channel or playlist). One per line or comma-separated.'
+    required: true
+  languages:
+    description: 'Preferred caption languages, comma-separated. First match wins.'
+    required: false
+    default: 'en'
+  max-videos-per-source:
+    description: 'For channel and playlist links: how many videos to take from each.'
+    required: false
+    default: '10'
+  output-dir:
+    description: 'Folder to write the files to, relative to the workspace.'
+    required: false
+    default: 'transcripts'
+  formats:
+    description: 'Which files to write, comma-separated: txt, json, srt.'
+    required: false
+    default: 'txt,json'
+  max-cost-usd:
+    description: 'Spending limit for this run in US dollars. The run stops before it goes over.'
+    required: false
+    default: '1'
+  fail-on-empty:
+    description: 'Fail the step when no transcript could be saved (true/false).'
+    required: false
+    default: 'false'
+
+outputs:
+  saved:
+    description: 'Number of transcripts saved.'
+    value: ${{ steps.fetch.outputs.saved }}
+  skipped:
+    description: 'Number of videos without a transcript (no captions, private, blocked).'
+    value: ${{ steps.fetch.outputs.skipped }}
+  output-dir:
+    description: 'Folder the files were written to.'
+    value: ${{ steps.fetch.outputs.output-dir }}
+
+runs:
+  using: 'composite'
+  steps:
+    - id: fetch
+      shell: bash
+      env:
+        INPUT_APIFY_TOKEN: ${{ inputs.apify-token }}
+        INPUT_URLS: ${{ inputs.urls }}
+        INPUT_LANGUAGES: ${{ inputs.languages }}
+        INPUT_MAX_VIDEOS: ${{ inputs.max-videos-per-source }}
+        INPUT_OUTPUT_DIR: ${{ inputs.output-dir }}
+        INPUT_FORMATS: ${{ inputs.formats }}
+        INPUT_MAX_COST: ${{ inputs.max-cost-usd }}
+        INPUT_FAIL_ON_EMPTY: ${{ inputs.fail-on-empty }}
+      run: python3 "${{ github.action_path }}/fetch_transcripts.py"
